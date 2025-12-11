@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Voice Assistant</title>
+    <link rel="stylesheet" href="/static/styles.css">
+
+</head>
+<body>
+
+<h2>🎤 Speak Something</h2>
+<div class="button-box">
+    <button class="btn start" onclick="startRecording()">Start</button>
+    <button class="btn stop" onclick="stopRecording()">Stop</button>
+</div>
+
+
+<p><b>Recognized Text:</b> <span id="text"></span></p>
+<p><b>Assistant:</b> <span id="response"></span></p>
+
+<script>
+
+    // static/script.js
+let recorder, audioChunks = [];
+
+async function startRecording() {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    recorder = new MediaRecorder(stream);
+
+    recorder.ondataavailable = e => audioChunks.push(e.data);
+
+    recorder.onstop = async () => {
+        const blob = new Blob(audioChunks, { type: "audio/wav" });
+        audioChunks = [];
+
+        const formData = new FormData();
+        formData.append("file", blob, "record.wav");
+
+        const res = await fetch("/recognize", {
+            method: "POST",
+            body: formData
+        });
+
+        const data = await res.json();
+        document.getElementById("text").innerText = data.text;
+        document.getElementById("response").innerText = data.response;
+    };
+
+    recorder.start();
+}
+
+function stopRecording() {
+    recorder.stop();
+}
+
+</script>
+
+</body>
+</html>
+
